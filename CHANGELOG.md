@@ -8,6 +8,10 @@
 - **`upsert_rows()` now widens the grid**: it appended new headers but never added columns, and
   Splits' grid ended exactly at `mile_10_elev_ft`, so the first 11-mile run would have failed
   to write. Applies to every upserted tab.
+- **BP sync outage 12-14 → 12-29**: omramin's Garmin login expired, so every run was marked
+  failed (Garmin sync itself was unaffected). Re-logged in on the Mac with `--days 20` and
+  re-uploaded the tokens; 21 missed readings recovered.
+- **Failure alert**: Cloud Monitoring now emails Rick when a `statfit-sync` run fails.
 
 ## Session 2026-11-09 (Daily gaps + duplicate BP readings)
 
