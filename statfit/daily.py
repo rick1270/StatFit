@@ -268,10 +268,10 @@ def build_weekly_rows(sheet: gspread.Spreadsheet) -> list[dict[str, Any]]:
 def _rewrite_tab(sheet: gspread.Spreadsheet, title: str, columns: list[str], rows: list[dict[str, Any]]) -> None:
     ws = sheets_writer.ensure_worksheet(sheet, title)
     values = [columns] + [[row.get(c, "") for c in columns] for row in rows]
-    # Grow the grid before clearing: writing past its edge is an API error, which
-    # would leave the tab empty.
-    if len(values) > ws.row_count or len(columns) > ws.col_count:
-        ws.resize(rows=max(len(values), ws.row_count), cols=max(len(columns), ws.col_count))
+    # Fit the grid to the columns (no blank ones at the right) before clearing:
+    # writing past its edge is an API error, which would leave the tab empty.
+    if len(values) > ws.row_count or len(columns) != ws.col_count:
+        ws.resize(rows=max(len(values), ws.row_count), cols=len(columns))
     ws.clear()
     ws.update(values=values, range_name="A1", value_input_option="RAW")
 

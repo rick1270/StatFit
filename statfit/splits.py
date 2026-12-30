@@ -9,6 +9,8 @@ from statfit.daily import _float, _pace, _rows_as_dicts
 
 TAB = "Splits"
 FEET_PER_MILE = 5280
+# Shorter pauses barely move a mile's pace, so they aren't flagged.
+MIN_PAUSE_S = 60
 
 # One plan segment, e.g. "0.50-2.75 @ 4.2mph 1.0%".
 SEGMENT_RE = re.compile(r"([\d.]+)\s*-\s*([\d.]+)\s*@\s*[\d.]+\s*mph\s+(-?[\d.]+)\s*%")
@@ -37,7 +39,18 @@ def build_row(activity_id: Any, activity_row: dict[str, Any], splits: list[dict[
         row["partial_mi"] = round(partial["distance_mi"], 2)
     for n, split in enumerate(full, start=1):
         row.update(_split_fields(f"mile_{n}", split))
+    row["paused_min"] = _paused_min(activity_row)
     return row
+
+
+def _paused_min(activity_row: dict[str, Any]) -> Any:
+    """Minutes the timer was stopped, blank unless over MIN_PAUSE_S. Split
+    paces include pauses, so this flags the runs where one may be inflated."""
+    elapsed = _float(activity_row.get("total_elapsed_time"))
+    timer = _float(activity_row.get("total_timer_time"))
+    if elapsed is None or timer is None or elapsed - timer <= MIN_PAUSE_S:
+        return ""
+    return round((elapsed - timer) / 60, 1)
 
 
 def _split_fields(prefix: str, split: dict[str, Any]) -> dict[str, Any]:

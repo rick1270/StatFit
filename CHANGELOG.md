@@ -21,6 +21,11 @@
   Activities as `unknown_193` / `unknown_192` (22 rated activities so far, the first 2026-03-14).
 - **Daily/Weekly rebuild** now grows the grid before clearing the tab. Daily was exactly 30 columns
   wide, so adding columns would have cleared it and then failed to write.
+- **No blank trailing columns**: upserts and rebuilds now trim the grid to the used columns
+  (Weight, Weekly, BloodPressure and Steps had 11-21 spare). Dashboard keeps its blank columns
+  (its charts sit there), as does Trend Data (spacers between sections).
+- **Splits: `paused_min`** flags runs paused for over a minute, since split paces include pauses.
+  Filled in for the 5 past runs affected.
 
 ## Session 2026-11-09 (Daily gaps + duplicate BP readings)
 

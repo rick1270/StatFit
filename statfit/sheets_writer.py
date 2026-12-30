@@ -78,6 +78,12 @@ def upsert_rows(worksheet: gspread.Worksheet, rows: list[dict[str, Any]], key_fi
     if appends:
         worksheet.append_rows(appends, value_input_option="RAW")
 
+    # Drop blank columns past the last used one (new tabs start with 26).
+    # get_all_values pads every row to the widest, so existing[0] covers them all.
+    used_cols = max(len(headers), len(existing[0]) if existing else 0)
+    if worksheet.col_count > used_cols:
+        worksheet.resize(cols=used_cols)
+
 
 def update_columns(worksheet: gspread.Worksheet, key_field: str, updates: dict[str, dict[str, Any]]) -> int:
     """Set specific fields on existing rows, matched on `key_field`, leaving

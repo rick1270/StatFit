@@ -182,6 +182,9 @@ distance_mi, elev_source, partial_mi, partial_pace, partial_hr, partial_elev_ft`
   written. Miles beyond the plan stay blank. Run after every rebuild (`build_daily.py`,
   `cloud_run_entrypoint.py`), so a plan entered after the run still lands — and a re-synced row
   (whose upsert blanks these cells) gets refilled.
+- `paused_min` (after the mile 13 columns): elapsed minus timer time, only when over 60 s, else
+  blank. Flags runs where a split pace is inflated by a pause; doesn't say which mile. Pauses are
+  rare (5 of 213 runs as of 2026-12-29), so paces themselves stay on elapsed time.
 - Activities with no record stream (manual Garmin Connect entries) get no Splits row.
 - Backfilled 2026-10-26 for all existing runs.
 
@@ -282,6 +285,9 @@ depend on StatFit's output:
 - Sheet columns are **not fixed** — `sheets_writer.upsert_rows()` appends new columns as new FIT
   fields are encountered across activity types/devices. This is a deliberate v1 choice: pull
   everything for now, prune to a curated subset of columns once real output has been reviewed.
+- StatFit's own tabs carry no blank columns at the right: `upsert_rows()` and `daily._rewrite_tab()`
+  resize the grid to the used columns, growing it when columns are added. Tabs StatFit doesn't
+  write are left alone (Dashboard's charts sit over its blank columns).
 - `state/sync_state.json` holds `last_synced_date`; deleting it forces a full re-sync back to
   `INITIAL_SYNC_DAYS` (default 90, set in `.env`).
 - Activities, Laps, Splits, Sleep, Weight, Steps, and BloodPressure are separate Sheet tabs, each keyed
