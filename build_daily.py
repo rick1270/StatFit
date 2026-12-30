@@ -1,4 +1,4 @@
-from statfit import daily, sheets_writer, splits
+from statfit import daily, definitions, sheets_writer, splits
 
 if __name__ == "__main__":
     sheet = sheets_writer.connect_sheet()
@@ -8,3 +8,5 @@ if __name__ == "__main__":
     print(f"Built Weekly tab: {n} rows.")
     n = splits.fill_treadmill_elevation(sheet)
     print(f"Filled treadmill elevation from Planned: {n} runs.")
+    n = definitions.build_definitions(sheet)
+    print(f"Definitions tab: {n} rows.")

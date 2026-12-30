@@ -88,6 +88,7 @@ statfit/
                                (see Daily Tab section below)
   cloud_state.py             — download_state()/upload_state(): mirrors state/ to/from GCS,
                                used only by cloud_run_entrypoint.py
+  definitions.py               — builds the "Definitions" tab (see Definitions Tab section below)
   splits.py                   — builds "Splits" tab rows (per-mile splits, computed in
                                fit_decoder._mile_splits) and fills treadmill elevation from the
                                Planned tab (see Splits Tab section below)
@@ -224,6 +225,14 @@ field Garmin returns (`systolic`, `diastolic`, `pulse`, `category`, `sourceType`
 - Backfilled 2026-10-28 over the prior year — Garmin had one reading (that day's). Older Omron
   history pushed to Garmin later is beyond the lookback: rerun `sync.sync_blood_pressure()` with
   a wide date range.
+
+### Definitions Tab
+
+Data definitions and analysis rules for the Claude sessions that read the Sheet. Text lives in
+`statfit/definitions.py::ROWS` and is written by `build_definitions()` after every rebuild (no write
+if unchanged). **When a column, unit or rule changes, update `ROWS` in the same change.** Rows added
+by hand in the Sheet (anything but `statfit` in `managed_by`) are kept, after StatFit's rows. Keep
+health details out of `ROWS` — it's in the GitHub repo.
 
 ### Tabs StatFit Doesn't Write
 

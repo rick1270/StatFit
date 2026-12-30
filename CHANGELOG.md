@@ -26,6 +26,9 @@
   (its charts sit there), as does Trend Data (spacers between sections).
 - **Splits: `paused_min`** flags runs paused for over a minute, since split paces include pauses.
   Filled in for the 5 past runs affected.
+- **Definitions tab**: data definitions and analysis rules for Claude to read, generated from
+  `statfit/definitions.py`; hand-added rows are kept. Prompted by the briefing assistant reading
+  only the first 200 rows of Splits and reporting no runs since 11-23.
 
 ## Session 2026-11-09 (Daily gaps + duplicate BP readings)
 

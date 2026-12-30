@@ -3,7 +3,7 @@ import subprocess
 import sys
 import traceback
 
-from statfit import cloud_state, config, daily, sheets_writer, splits, sync
+from statfit import cloud_state, config, daily, definitions, sheets_writer, splits, sync
 
 BUCKET = os.environ["STATFIT_STATE_BUCKET"]
 OMRAMIN = "/opt/omramin/bin/omramin"
@@ -68,6 +68,8 @@ def main() -> None:
         print(f"Built Weekly tab: {n} rows.")
         n = splits.fill_treadmill_elevation(sheet)
         print(f"Filled treadmill elevation from Planned: {n} runs.")
+        n = definitions.build_definitions(sheet)
+        print(f"Definitions tab: {n} rows.")
     except Exception:
         traceback.print_exc()
         failed = True
