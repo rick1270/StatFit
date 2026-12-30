@@ -1,5 +1,14 @@
 # StatFit Changelog
 
+## Session 2026-12-29 (Splits miles 11-13)
+
+### Changes
+- **Splits**: added `mile_11_*` to `mile_13_*` columns (AN-AV) ahead of longer runs. Blank until
+  a run reaches 11 full miles (longest so far: 10.78).
+- **`upsert_rows()` now widens the grid**: it appended new headers but never added columns, and
+  Splits' grid ended exactly at `mile_10_elev_ft`, so the first 11-mile run would have failed
+  to write. Applies to every upserted tab.
+
 ## Session 2026-11-09 (Daily gaps + duplicate BP readings)
 
 ### Changes

@@ -49,6 +49,9 @@ def upsert_rows(worksheet: gspread.Worksheet, rows: list[dict[str, Any]], key_fi
                 seen.add(key)
 
     if not existing or headers != existing[0]:
+        # Writing past the grid's right edge is an API error, not a resize.
+        if len(headers) > worksheet.col_count:
+            worksheet.add_cols(len(headers) - worksheet.col_count)
         worksheet.update(values=[headers], range_name="A1")
 
     key_col_index = headers.index(key_field)
