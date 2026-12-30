@@ -1,5 +1,15 @@
 # StatFit Changelog
 
+## Session 2026-12-30 (strength workouts, replacing LiftTrack)
+
+### Changes
+- **Workouts tab → Garmin**: strength workouts written to the Sheet are created or updated in
+  Garmin Connect and scheduled on their date (`statfit/workouts.py`). Tested live with a throwaway
+  workout: create, edit, move, delete, and bad rows; existing workouts and calendar unchanged.
+- **Sets tab**: completed strength sets decoded from the FIT file, next to the planned values.
+  Only one strength session in Garmin so far (2026-12-29); older lifting history is only in LiftTrack.
+- FIT workout files were considered and dropped: Garmin Connect's import only takes activities.
+
 ## Session 2026-12-29 (Splits miles 11-13)
 
 ### Changes

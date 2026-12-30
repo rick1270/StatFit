@@ -89,6 +89,7 @@ statfit/
   cloud_state.py             — download_state()/upload_state(): mirrors state/ to/from GCS,
                                used only by cloud_run_entrypoint.py
   definitions.py               — builds the "Definitions" tab (see Definitions Tab section below)
+  workouts.py                  — sends the "Workouts" tab to Garmin Connect (see Workouts and Sets Tabs below)
   splits.py                   — builds "Splits" tab rows (per-mile splits, computed in
                                fit_decoder._mile_splits) and fills treadmill elevation from the
                                Planned tab (see Splits Tab section below)
@@ -225,6 +226,24 @@ field Garmin returns (`systolic`, `diastolic`, `pulse`, `category`, `sourceType`
 - Backfilled 2026-10-28 over the prior year — Garmin had one reading (that day's). Older Omron
   history pushed to Garmin later is beyond the lookback: rerun `sync.sync_blood_pressure()` with
   a wide date range.
+
+### Workouts and Sets Tabs
+
+Strength workouts, replacing LiftTrack: Claude writes **Workouts**, StatFit sends them to Garmin
+Connect, and completed sets come back in **Sets**.
+- `workouts.sync_workouts()` runs at the end of `sync.run()`, after the watermark is saved. It uses
+  Garmin's (unofficial) workout API, not FIT files: Connect's file import doesn't take workouts.
+- One Garmin workout per workout name, updated in place with the next upcoming date's rows and
+  scheduled on that date. No local state: StatFit's own workouts are recognized by
+  `Managed by StatFit [hash]` in their Garmin description, and the hash of the content decides
+  whether to update. **Workouts without that marker (e.g. LiftTrack's) are never modified.**
+- Bad rows are reported in the `status` column, not raised. An API failure fails the execution.
+- Exercises not in `garminconnect.exercises` go up without a category, named in the step notes as
+  `<name> Notes: <text>` (LiftTrack's format); `fit_decoder.step_exercise()` parses it back.
+- `weightValue` is in pounds when tagged with the pound unit (verified against the generated FIT).
+- Calendar cleanup looks about a month ahead (plus any month with an upcoming row).
+- Sets (`fit_decoder._strength_sets()`, keyed on `set_key`): one row per completed set of
+  `strength_training` activities, with the planned values from the workout embedded in the FIT.
 
 ### Definitions Tab
 

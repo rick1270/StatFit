@@ -164,6 +164,58 @@ def _mile_splits(fit_file: fitparse.FitFile, indoor: bool, total_distance: float
     return splits
 
 
+LB_PER_KG = 2.2046226
+# Invisible characters LiftTrack used to encode ids in step notes.
+_INVISIBLE = dict.fromkeys(range(0x200B, 0x2070))
+
+
+def step_exercise(notes: str) -> str:
+    """Exercise name from the notes of a step Garmin has no exercise for:
+    "<name> Notes: <text>", or just "<name>"."""
+    return notes.translate(_INVISIBLE).split("Notes:")[0].strip()
+
+
+def _strength_sets(fit_file: fitparse.FitFile) -> list[dict[str, Any]]:
+    """Completed sets, with the plan's reps/weight when a workout was followed.
+    Watch weights are in 1/16 kg, so pounds are rounded to the nearest 0.5."""
+    def values(kind: str) -> list[dict[str, Any]]:
+        return [m.get_values() for m in fit_file.get_messages(kind)]
+
+    def pounds(kg: float | None) -> float | None:
+        return None if kg is None else round(kg * LB_PER_KG * 2) / 2
+
+    titles = {(t.get("exercise_category"), t.get("exercise_name")): t.get("wkt_step_name")
+              for t in values("exercise_title")}
+    steps = {s.get("message_index"): s for s in values("workout_step")}
+    workout = next((w.get("wkt_name") for w in values("workout")), None)
+
+    sets: list[dict[str, Any]] = []
+    count: dict[str, int] = {}
+    for s in values("set"):
+        if s.get("set_type") == "rest":
+            if sets:
+                sets[-1]["rest_after_s"] = round(s.get("duration") or 0)
+            continue
+        step = steps.get(s.get("wkt_step_index")) or {}
+        name = titles.get((step.get("exercise_category"), step.get("exercise_name")))
+        if not name or step.get("exercise_category") is None:
+            name = step_exercise(step.get("notes") or "")
+        if not step and not s.get("repetitions"):
+            continue  # stub recorded between the last set and pressing stop
+        if not name:  # no plan: the watch's own best guess at the movement
+            category = next((c for c in s.get("category") or () if isinstance(c, str)), None)
+            name = f"{category.replace('_', ' ').title()} (watch guess)" if category else "Unknown"
+        count[name] = count.get(name, 0) + 1
+        sets.append({
+            "workout": workout, "exercise": name, "set": count[name],
+            "reps": s.get("repetitions"), "weight_lb": pounds(s.get("weight")),
+            "duration_s": round(s.get("duration") or 0), "rest_after_s": None,
+            "planned_reps": step.get("duration_reps"), "planned_seconds": step.get("duration_time"),
+            "planned_weight_lb": pounds(step.get("exercise_weight")),
+        })
+    return sets
+
+
 def decode_fit(fit_path: Path) -> dict[str, Any]:
     """Decode a FIT file into an activity-level session summary plus a list
     of lap summaries. Field sets vary by device/activity type — we return
@@ -189,4 +241,6 @@ def decode_fit(fit_path: Path) -> dict[str, Any]:
         splits = _mile_splits(fit_file, indoor=session.get("sub_sport") == "treadmill",
                               total_distance=session.get("total_distance"))
 
-    return {"session": session, "laps": laps, "splits": splits}
+    sets = _strength_sets(fit_file) if session.get("sub_sport") == "strength_training" else []
+
+    return {"session": session, "laps": laps, "splits": splits, "sets": sets}

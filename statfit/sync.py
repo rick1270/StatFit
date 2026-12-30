@@ -4,7 +4,7 @@ from typing import Any
 
 import gspread
 
-from statfit import config, fit_decoder, garmin_client, sheets_writer, splits
+from statfit import config, fit_decoder, garmin_client, sheets_writer, splits, workouts
 
 DATE_FMT = "%Y-%m-%d"
 
@@ -39,6 +39,13 @@ def _flatten_scalars(d: dict[str, Any]) -> dict[str, Any]:
     return {k: v for k, v in d.items() if v is None or isinstance(v, (str, int, float, bool))}
 
 
+def build_set_rows(activity_id, activity_row: dict, sets: list[dict]) -> list[dict]:
+    date = str(activity_row.get("start_time_local") or "")[:10]
+    return [{"set_key": f"{activity_id}_{n}", "date": date, "activity_id": activity_id,
+             **{k: "" if v is None else v for k, v in s.items()}}
+            for n, s in enumerate(sets, start=1)]
+
+
 def sync_activities(client, sheet, start_date: str, end_date: str) -> int:
     activities_ws = sheets_writer.ensure_worksheet(sheet, "Activities")
     laps_ws = sheets_writer.ensure_worksheet(sheet, "Laps")
@@ -48,6 +55,7 @@ def sync_activities(client, sheet, start_date: str, end_date: str) -> int:
     activity_rows = []
     lap_rows = []
     split_rows = []
+    set_rows = []
 
     for activity in activities:
         activity_id = activity["activityId"]
@@ -74,6 +82,7 @@ def sync_activities(client, sheet, start_date: str, end_date: str) -> int:
 
         if decoded["splits"]:
             split_rows.append(splits.build_row(activity_id, row, decoded["splits"]))
+        set_rows += build_set_rows(activity_id, row, decoded["sets"])
 
     if activity_rows:
         sheets_writer.upsert_rows(activities_ws, activity_rows, key_field="activity_id")
@@ -81,6 +90,9 @@ def sync_activities(client, sheet, start_date: str, end_date: str) -> int:
         sheets_writer.upsert_rows(laps_ws, lap_rows, key_field="lap_key")
     if split_rows:
         sheets_writer.upsert_rows(splits_ws, split_rows, key_field="activity_id")
+    if set_rows:
+        sets_ws = sheets_writer.ensure_worksheet(sheet, "Sets")
+        sheets_writer.upsert_rows(sets_ws, set_rows, key_field="set_key")
 
     return len(activity_rows)
 
@@ -191,6 +203,10 @@ def run() -> None:
     n_steps = sync_steps(client, sheet, steps_start, end_date)
 
     save_state({"last_synced_date": end_date})
+
+    # After save_state: a Garmin problem here shouldn't hold back the data sync.
+    n_workouts = workouts.sync_workouts(client, sheet)
+    print(f"Sent {n_workouts} new or changed workouts to Garmin.")
 
     print(f"Synced {n_activities} activities, {n_sleep} sleep days, {n_weight} weight entries, "
           f"{n_bp} blood pressure readings, {n_steps} step days "
