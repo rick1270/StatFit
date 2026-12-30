@@ -116,6 +116,12 @@ data.
   Daily and Weekly). In the cloud, `cloud_run_entrypoint.py` rebuilds both after every sync.
 - Blood pressure: `bp_systolic` / `bp_diastolic` / `bp_pulse` are the mean of that day's
   BloodPressure readings (keyed on the reading's local date); `bp_readings` is the count.
+- `steps` is Steps.`totalSteps`: a raw tab, one row per day, upserted by `sync_steps()` with a 7-day
+  lookback (`sync.STEPS_LOOKBACK_DAYS`) since a day's total isn't final until the watch syncs.
+- `effort` (1-10) and `feel` (Very Weak / Weak / Normal / Strong / Very Strong) are Garmin's
+  post-workout self-evaluation for the primary activity; blank if it wasn't rated. They come from
+  Activities `unknown_193` (RPE x 10) and `unknown_192` (0-100), which fitparse can't name; verified
+  2026-12-29 against the API's `directWorkoutRpe` / `directWorkoutFeel`.
 - Not wired into `sync.run()` itself — local runs need `build_daily.py` by hand.
 - Body composition: `body_fat_pct` is Weight.`bodyFat` (already %); `muscle_lbs` is
   Weight.`muscleMass` (grams) / 453.592.
@@ -278,8 +284,8 @@ depend on StatFit's output:
   everything for now, prune to a curated subset of columns once real output has been reviewed.
 - `state/sync_state.json` holds `last_synced_date`; deleting it forces a full re-sync back to
   `INITIAL_SYNC_DAYS` (default 90, set in `.env`).
-- Activities, Laps, Splits, Sleep, Weight, and BloodPressure are separate Sheet tabs, each keyed
-  on its own field (`activity_id`, `lap_key`, `activity_id`, `date`, `date`, `measurement_key`
+- Activities, Laps, Splits, Sleep, Weight, Steps, and BloodPressure are separate Sheet tabs, each keyed
+  on its own field (`activity_id`, `lap_key`, `activity_id`, `date`, `date`, `date`, `measurement_key`
   respectively) for upsert matching.
 
 ---

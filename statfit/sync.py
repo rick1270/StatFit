@@ -13,6 +13,10 @@ DATE_FMT = "%Y-%m-%d"
 # is one request and idempotent (upsert on measurement_key).
 BP_LOOKBACK_DAYS = 30
 
+# A day's step total keeps growing until the watch's last sync of that day,
+# which can happen after the watermark has moved on.
+STEPS_LOOKBACK_DAYS = 7
+
 
 def _today() -> datetime.date:
     return datetime.datetime.now(config.LOCAL_TZ).date()
@@ -122,6 +126,21 @@ def sync_weight(client, sheet, start_date: str, end_date: str) -> int:
     return len(rows)
 
 
+def sync_steps(client, sheet, start_date: str, end_date: str) -> int:
+    steps_ws = sheets_writer.ensure_worksheet(sheet, "Steps")
+
+    rows = []
+    for day in garmin_client.get_daily_steps(client, start_date, end_date) or []:
+        row = {"date": day.get("calendarDate")}
+        row.update(_flatten_scalars(day))
+        rows.append(row)
+    rows.sort(key=lambda r: r["date"])
+
+    if rows:
+        sheets_writer.upsert_rows(steps_ws, rows, key_field="date")
+    return len(rows)
+
+
 def sync_blood_pressure(client, sheet, start_date: str, end_date: str) -> int:
     """One row per reading (several a day is normal), keyed on the GMT timestamp —
     `version` looks like an upload timestamp, so it could change on re-upload."""
@@ -167,8 +186,12 @@ def run() -> None:
                 - datetime.timedelta(days=BP_LOOKBACK_DAYS)).strftime(DATE_FMT)
     n_bp = sync_blood_pressure(client, sheet, bp_start, end_date)
 
+    steps_start = (datetime.datetime.strptime(start_date, DATE_FMT).date()
+                   - datetime.timedelta(days=STEPS_LOOKBACK_DAYS)).strftime(DATE_FMT)
+    n_steps = sync_steps(client, sheet, steps_start, end_date)
+
     save_state({"last_synced_date": end_date})
 
     print(f"Synced {n_activities} activities, {n_sleep} sleep days, {n_weight} weight entries, "
-          f"{n_bp} blood pressure readings "
+          f"{n_bp} blood pressure readings, {n_steps} step days "
           f"({start_date} to {end_date}).")

@@ -16,6 +16,11 @@
   in that order, so the recovered block landed backwards. `sync_blood_pressure()` now sorts the
   tab by `measurement_key` after each upsert. The sort range starts at row 2: gspread's default
   sorts the header along with the data unless the header row is frozen.
+- **Daily: `steps`, `effort`, `feel`** appended at the end (Trend Data's column letters unchanged).
+  Steps come from a new Steps tab, backfilled to 2025-09-22; effort and feel were already in
+  Activities as `unknown_193` / `unknown_192` (22 rated activities so far, the first 2026-03-14).
+- **Daily/Weekly rebuild** now grows the grid before clearing the tab. Daily was exactly 30 columns
+  wide, so adding columns would have cleared it and then failed to write.
 
 ## Session 2026-11-09 (Daily gaps + duplicate BP readings)
 

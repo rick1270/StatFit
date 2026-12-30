@@ -12,6 +12,7 @@ COLUMNS = [
     "avg_hr", "hr_first_half", "hr_second_half", "hr_drift", "max_hr", "temp_f",
     "training_effect", "fished", "dove", "activity_count",
     "bp_systolic", "bp_diastolic", "bp_pulse", "bp_readings",
+    "steps", "effort", "feel",
 ]
 
 WEEKLY_COLUMNS = [
@@ -23,6 +24,12 @@ RUNNING_TYPES = ("running", "treadmill_running")
 
 METERS_PER_MILE = 1609.34
 GRAMS_PER_LB = 453.592
+
+# Garmin's post-workout self-evaluation. fitparse has no names for these session
+# fields: 192 is workout_feel (0-100 in steps of 25), 193 is workout_rpe (RPE x 10).
+FEEL_FIELD = "unknown_192"
+EFFORT_FIELD = "unknown_193"
+FEEL_LABELS = {0: "Very Weak", 25: "Weak", 50: "Normal", 75: "Strong", 100: "Very Strong"}
 
 
 def _rows_as_dicts(ws: gspread.Worksheet) -> list[dict[str, str]]:
@@ -104,6 +111,10 @@ def build_daily_rows(sheet: gspread.Spreadsheet) -> list[dict[str, Any]]:
         blood_pressure = _rows_as_dicts(sheet.worksheet("BloodPressure"))
     except gspread.WorksheetNotFound:
         blood_pressure = []
+    try:
+        steps_by_date = {r["date"]: r for r in _rows_as_dicts(sheet.worksheet("Steps")) if r.get("date")}
+    except gspread.WorksheetNotFound:
+        steps_by_date = {}
 
     activities_by_date: dict[str, list[dict[str, str]]] = {}
     for a in activities:
@@ -120,7 +131,7 @@ def build_daily_rows(sheet: gspread.Spreadsheet) -> list[dict[str, Any]]:
         if b.get("date"):
             bp_by_date.setdefault(b["date"], []).append(b)
 
-    all_dates = set(activities_by_date) | set(sleep_by_date) | set(weight_by_date) | set(bp_by_date)
+    all_dates = set(activities_by_date) | set(sleep_by_date) | set(weight_by_date) | set(bp_by_date) | set(steps_by_date)
 
     rows = []
     for date in sorted(all_dates, reverse=True):
@@ -159,6 +170,9 @@ def build_daily_rows(sheet: gspread.Spreadsheet) -> list[dict[str, Any]]:
         diastolic = _mean([_float(b.get("diastolic")) for b in bp])
         pulse = _mean([_float(b.get("pulse")) for b in bp])
 
+        effort = _float(primary.get(EFFORT_FIELD)) if primary else None
+        feel = _float(primary.get(FEEL_FIELD)) if primary else None
+
         fished = any("fishing" in (a.get("activity_type") or "").lower() for a in day_activities)
         dove = any("diving" in (a.get("activity_type") or "").lower() for a in day_activities)
 
@@ -193,6 +207,9 @@ def build_daily_rows(sheet: gspread.Spreadsheet) -> list[dict[str, Any]]:
             "bp_diastolic": _round(diastolic, 0),
             "bp_pulse": _round(pulse, 0),
             "bp_readings": len(bp) if bp else "",
+            "steps": _round(_float(steps_by_date.get(date, {}).get("totalSteps")), 0),
+            "effort": _round(effort / 10, 0) if effort is not None else "",
+            "feel": FEEL_LABELS.get(feel, feel) if feel is not None else "",
         })
 
     return rows
@@ -250,8 +267,12 @@ def build_weekly_rows(sheet: gspread.Spreadsheet) -> list[dict[str, Any]]:
 
 def _rewrite_tab(sheet: gspread.Spreadsheet, title: str, columns: list[str], rows: list[dict[str, Any]]) -> None:
     ws = sheets_writer.ensure_worksheet(sheet, title)
-    ws.clear()
     values = [columns] + [[row.get(c, "") for c in columns] for row in rows]
+    # Grow the grid before clearing: writing past its edge is an API error, which
+    # would leave the tab empty.
+    if len(values) > ws.row_count or len(columns) > ws.col_count:
+        ws.resize(rows=max(len(values), ws.row_count), cols=max(len(columns), ws.col_count))
+    ws.clear()
     ws.update(values=values, range_name="A1", value_input_option="RAW")
 
 

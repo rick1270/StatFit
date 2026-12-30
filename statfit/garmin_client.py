@@ -51,5 +51,9 @@ def get_body_composition(client: garminconnect.Garmin, start_date: str, end_date
     return client.get_body_composition(start_date, end_date)
 
 
+def get_daily_steps(client: garminconnect.Garmin, start_date: str, end_date: str) -> list[dict]:
+    return client.get_daily_steps(start_date, end_date)
+
+
 def get_blood_pressure(client: garminconnect.Garmin, start_date: str, end_date: str) -> dict:
     return client.get_blood_pressure(start_date, end_date)
