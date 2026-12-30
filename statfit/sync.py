@@ -2,6 +2,8 @@ import datetime
 import json
 from typing import Any
 
+import gspread
+
 from statfit import config, fit_decoder, garmin_client, sheets_writer, splits
 
 DATE_FMT = "%Y-%m-%d"
@@ -141,6 +143,12 @@ def sync_blood_pressure(client, sheet, start_date: str, end_date: str) -> int:
 
     if rows:
         sheets_writer.upsert_rows(bp_ws, rows, key_field="measurement_key")
+        # Garmin returns newest first, and a late upload can add an older reading,
+        # so keep the tab chronological (the key is an ISO timestamp).
+        key_col = bp_ws.row_values(1).index("measurement_key") + 1
+        # Explicit range: by default sort() moves the header too unless it's frozen.
+        last_cell = gspread.utils.rowcol_to_a1(bp_ws.row_count, bp_ws.col_count)
+        bp_ws.sort((key_col, "asc"), range=f"A2:{last_cell}")
     return len(rows)
 
 

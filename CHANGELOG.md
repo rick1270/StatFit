@@ -12,6 +12,10 @@
   failed (Garmin sync itself was unaffected). Re-logged in on the Mac with `--days 20` and
   re-uploaded the tokens; 21 missed readings recovered.
 - **Failure alert**: Cloud Monitoring now emails Rick when a `statfit-sync` run fails.
+- **BloodPressure row order**: Garmin returns readings newest first and new rows were appended
+  in that order, so the recovered block landed backwards. `sync_blood_pressure()` now sorts the
+  tab by `measurement_key` after each upsert. The sort range starts at row 2: gspread's default
+  sorts the header along with the data unless the header row is frozen.
 
 ## Session 2026-11-09 (Daily gaps + duplicate BP readings)
 
