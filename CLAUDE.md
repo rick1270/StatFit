@@ -213,9 +213,13 @@ field Garmin returns (`systolic`, `diastolic`, `pulse`, `category`, `sourceType`
   (2026-10-29 → 2026-11-09: 199 duplicates in Garmin Connect, deleted 2026-11-09). StatFit's
   BloodPressure tab was unaffected (keyed on timestamp). If the "blood pressure readings"
   count in the sync log ever exceeds the tab's row count, duplicates are back.
-- **Re-login if omramin's tokens expire** (log shows it trying to prompt): on the Mac, run
-  `~/.venvs/omramin/bin/omramin --keyring-backend file sync --days 1` in Terminal.app (needs a
-  real TTY), then `gcloud storage cp ~/Library/Application\ Support/omramin/config.json
+- **Garmin login is shared from StatFit** (`cloud_run_entrypoint.share_garmin_session()`, each run):
+  omramin refreshes an expired Garmin session in memory but never saves it, so its own copy died
+  after every login (2026-12-14, 2027-01-01). StatFit's session renews and saves itself.
+- **Re-login if omramin's OMRON token expires** (log shows "OMRON login" and a prompt): on the Mac,
+  run `~/.venvs/omramin/bin/omramin --keyring-backend file sync --days 20` in Terminal.app (needs a
+  real TTY; use enough days to cover the gap), then `gcloud storage cp
+  ~/Library/Application\ Support/omramin/config.json
   ~/Library/Application\ Support/omramin/config.tokens.json gs://statfit-509421-state/state/omramin/`.
   The Mac copy (`~/.venvs/omramin`, config in `~/Library/Application Support/omramin/`) is only
   for this; its OMRON token likely goes stale once the cloud copy refreshes. The file keyring

@@ -1,5 +1,12 @@
 # StatFit Changelog
 
+## Session 2027-01-01 (omramin Garmin login)
+
+### Changes
+- **omramin now uses StatFit's Garmin session**: its login failed again on 2027-01-01, two days
+  after a manual re-login. omramin never saves a refreshed Garmin session, so no login could last.
+  Each run now copies StatFit's self-renewing session into omramin's token store first.
+
 ## Session 2026-12-30 (strength workouts, replacing LiftTrack)
 
 ### Changes
