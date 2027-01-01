@@ -7,7 +7,9 @@
   Garmin Connect and scheduled on their date (`statfit/workouts.py`). Tested live with a throwaway
   workout: create, edit, move, delete, and bad rows; existing workouts and calendar unchanged.
 - **Sets tab**: completed strength sets decoded from the FIT file, next to the planned values.
-  Only one strength session in Garmin so far (2026-12-29); older lifting history is only in LiftTrack.
+  Only one strength session in Garmin so far (2026-12-29).
+- **LiftTrack history imported** into Sets from its CSV export: 226 sets, 14 sessions, 2026-10-09 to
+  2026-12-22 (`set_key` starts with `lifttrack_`). One-time; 2026-12-29 came from the watch instead.
 - FIT workout files were considered and dropped: Garmin Connect's import only takes activities.
 
 ## Session 2026-12-29 (Splits miles 11-13)
