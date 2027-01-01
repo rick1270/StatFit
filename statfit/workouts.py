@@ -14,6 +14,7 @@ from typing import Any, Optional
 import gspread
 
 from statfit import config, garmin_catalog, sheets_writer
+from statfit.daily import _rows_as_dicts
 
 TAB = "Workouts"
 HEADERS = ["date", "workout", "order", "exercise", "sets", "reps", "seconds",
@@ -40,7 +41,7 @@ def _number(value: str, label: str, low: float, high: float, whole: bool = True)
     return number
 
 
-def parse_row(row: dict[str, str]) -> dict[str, Any]:
+def parse_row(row: dict[str, str], watch_names: Optional[dict[str, str]] = None) -> dict[str, Any]:
     """Validate one sheet row; raises ValueError with a message for `status`."""
     name = row["exercise"].strip()
     if not name:
@@ -52,9 +53,12 @@ def parse_row(row: dict[str, str]) -> dict[str, Any]:
     notes = row["notes"].strip()
     if len(notes) > MAX_NOTES:
         raise ValueError(f"notes are {len(notes)} characters; the limit is {MAX_NOTES}")
-    match = garmin_catalog.find(name)
+    own = garmin_catalog.find(name)
+    shown_as = {**garmin_catalog.WATCH_NAMES, **(watch_names or {})}.get(name, "")
+    match = own or garmin_catalog.find(shown_as)
     return {
         "exercise": name,
+        "stand_in": None if own else (match or {}).get("name"),
         "category": match["category"] if match else None,
         "garmin_name": match["exercise"] if match else None,
         "order": _number(row["order"], "order", 0, 1000, whole=False),
@@ -82,11 +86,12 @@ def build_workout(name: str, items: list[dict[str, Any]]) -> dict[str, Any]:
     steps = []
     order = 1
     for child, item in enumerate(items, start=1):
-        # Garmin has no entry for some machines; those go up as an unnamed step
-        # with the name in its notes. fit_decoder.step_exercise() reads it back.
+        # Garmin has no entry for some machines; those go up as the closest
+        # exercise (see garmin_catalog.WATCH_NAMES) with the real name leading
+        # the note. fit_decoder.step_exercise() reads it back.
         text = item["notes"]
-        if item["category"] is None:
-            text = f"{item['exercise']} Notes: {text}" if text else item["exercise"]
+        if item["category"] is None or item["stand_in"]:
+            text = f"[{item['exercise']}] {text}".strip()
         exercise = {
             "type": "ExecutableStepDTO", "stepOrder": order + 1, "childStepId": child,
             "stepType": {"stepTypeId": 3, "stepTypeKey": "interval", "displayOrder": 3},
@@ -180,6 +185,12 @@ def sync_workouts(client, sheet: gspread.Spreadsheet, today: Optional[datetime.d
         if date >= today:  # past rows are history; leave their status alone
             groups.setdefault((name, date), []).append((number, row))
 
+    try:
+        watch_names = {r["exercise"].strip(): r["watch_name"].strip()
+                       for r in _rows_as_dicts(sheet.worksheet("Exercises")) if r.get("watch_name", "").strip()}
+    except gspread.WorksheetNotFound:
+        watch_names = {}
+
     ready: dict[str, dict[str, Any]] = {}
     for (name, date), rows in sorted(groups.items(), key=lambda g: g[0][1]):
         if name in ready:
@@ -189,7 +200,7 @@ def sync_workouts(client, sheet: gspread.Spreadsheet, today: Optional[datetime.d
         items, errors = [], {}
         for number, row in rows:
             try:
-                items.append((number, parse_row(row)))
+                items.append((number, parse_row(row, watch_names)))
             except ValueError as exc:
                 errors[number] = f"ERROR: {exc}"
         if errors:
@@ -225,7 +236,11 @@ def sync_workouts(client, sheet: gspread.Spreadsheet, today: Optional[datetime.d
         for number, item in group["items"]:
             old = dict(zip(values[0], values[number - 1]))["status"]
             if verb or not old.startswith(("SENT", "UPDATED")):
-                custom = "" if item["category"] else " (custom name: not in Garmin's list)"
+                custom = ""
+                if item["stand_in"]:
+                    custom = f" (watch shows: {item['stand_in']})"
+                elif not item["category"]:
+                    custom = ' (WARNING: watch shows "Go"; set watch_name in Exercises)'
                 status[number] = f"{verb or 'SENT'} {now:%Y-%m-%d %H:%M}{custom}"
 
     # Make the calendar match: on the right date once, and nowhere else ahead.

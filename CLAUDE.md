@@ -243,8 +243,10 @@ Connect, and completed sets come back in **Sets**.
   `Managed by StatFit [hash]` in their Garmin description, and the hash of the content decides
   whether to update. **Workouts without that marker (e.g. LiftTrack's) are never modified.**
 - Bad rows are reported in the `status` column, not raised. An API failure fails the execution.
-- Exercises not in `garminconnect.exercises` go up without a category, named in the step notes as
-  `<name> Notes: <text>` (LiftTrack's format); `fit_decoder.step_exercise()` parses it back.
+- The watch titles a step only with a Garmin catalog name; a step without one shows "Go" (found on
+  the watch 2027-01-01; no API field overrides it). So exercises Garmin lacks go up as a stand-in
+  (`watch_name` in Exercises, defaults in `garmin_catalog.WATCH_NAMES`) with the note starting
+  `[<real name>]`, which `fit_decoder.bracketed_exercise()` reads back so Sets keeps the real name.
 - `weightValue` is in pounds when tagged with the pound unit (verified against the generated FIT).
 - Calendar cleanup looks about a month ahead (plus any month with an upcoming row).
 - **Exercises** / **Garmin Exercises** (`exercise_list.py`, rebuilt with Daily): the names to use in

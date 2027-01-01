@@ -43,6 +43,20 @@ def _load() -> dict[str, dict[str, Any]]:
 
 CATALOG = _load()
 
+# The watch can only title a step with a Garmin name (otherwise it shows "Go"),
+# so exercises Garmin lacks are shown as the closest one, with the real name in
+# the step's note. Overridden by watch_name in the Exercises tab.
+WATCH_NAMES = {
+    "Machine Chest Press": "Bench Press",
+    "Incline Chest Press Machine": "Incline Smith Machine Bench Press",
+    "Seated Row Machine": "Row",
+    "Suitcase Carry": "Farmer's Carry",
+    "Machine Shoulder Press": "Shoulder Press",
+    "Machine Standing Calf Raise": "Standing Calf Raise",
+    "Pec Deck Fly": "Fly",
+    "Single-leg Glute Bridge": "Single-leg Hip Raise",
+}
+
 
 def find(name: str) -> Optional[dict[str, Any]]:
     """Catalog entry for a display name, ignoring case and punctuation."""

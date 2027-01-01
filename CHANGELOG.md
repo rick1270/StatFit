@@ -8,6 +8,8 @@
   Each run now copies StatFit's self-renewing session into omramin's token store first.
 - **Exercises and Garmin Exercises tabs**: names to use when writing Workouts, with muscles worked.
   Garmin's list from Rick adds 26 exercises the garminconnect library lacks.
+- **"Go" on the watch**: exercises without a Garmin match showed as "Go". They now show the closest
+  Garmin name, with the real name in brackets in the note; Sets still records the real name.
 - **Sheets quota**: a run makes about 50 of the 60 reads allowed per minute, so quota errors (429)
   now wait and retry instead of failing the run.
 

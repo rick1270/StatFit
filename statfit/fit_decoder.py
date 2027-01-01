@@ -1,5 +1,6 @@
 import bisect
 import datetime
+import re
 from pathlib import Path
 from typing import Any
 
@@ -171,8 +172,16 @@ _INVISIBLE = dict.fromkeys(range(0x200B, 0x2070))
 
 def step_exercise(notes: str) -> str:
     """Exercise name from the notes of a step Garmin has no exercise for:
-    "<name> Notes: <text>", or just "<name>"."""
-    return notes.translate(_INVISIBLE).split("Notes:")[0].strip()
+    "[<name>] <text>", or LiftTrack's "<name> Notes: <text>" or "<name>"."""
+    notes = notes.translate(_INVISIBLE)
+    return bracketed_exercise(notes) or notes.split("Notes:")[0].strip()
+
+
+def bracketed_exercise(notes: str) -> str:
+    """The real name StatFit puts first in the note when the step's Garmin
+    exercise is only a stand-in (see workouts.build_workout)."""
+    match = re.match(r"\s*\[([^\]]+)\]", notes)
+    return match.group(1).strip() if match else ""
 
 
 def _strength_sets(fit_file: fitparse.FitFile) -> list[dict[str, Any]]:
@@ -198,7 +207,10 @@ def _strength_sets(fit_file: fitparse.FitFile) -> list[dict[str, Any]]:
             continue
         step = steps.get(s.get("wkt_step_index")) or {}
         name = titles.get((step.get("exercise_category"), step.get("exercise_name")))
-        if not name or step.get("exercise_category") is None:
+        real_name = bracketed_exercise(step.get("notes") or "")
+        if real_name:
+            name = real_name
+        elif not name or step.get("exercise_category") is None:
             name = step_exercise(step.get("notes") or "")
         if not step and not s.get("repetitions"):
             continue  # stub recorded between the last set and pressing stop

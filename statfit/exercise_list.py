@@ -10,7 +10,7 @@ from statfit import garmin_catalog, sheets_writer
 from statfit.daily import _rows_as_dicts
 
 TAB = "Exercises"
-HEADERS = ["exercise", "type", "sets_logged", "last_date", "last_reps",
+HEADERS = ["exercise", "type", "watch_name", "sets_logged", "last_date", "last_reps",
            "last_seconds", "last_weight_lb", "muscles", "notes"]
 CATALOG_TAB = "Garmin Exercises"
 CATALOG_HEADERS = ["exercise", "category", "primary_muscles", "secondary_muscles"]
@@ -32,7 +32,7 @@ def _replace(ws: gspread.Worksheet, rows: list[list[Any]]) -> None:
 
 def build_exercises(sheet: gspread.Spreadsheet) -> int:
     """Rebuild both tabs. Names and notes typed into Exercises by hand are
-    kept, as are muscles typed for custom exercises. Returns the number of names in Exercises."""
+    kept, as are watch_name and muscles for custom exercises. Returns the number of names in Exercises."""
     ws = sheets_writer.ensure_worksheet(sheet, TAB)
     typed = {r["exercise"].strip(): r for r in _rows_as_dicts(ws) if r.get("exercise", "").strip()}
 
@@ -47,10 +47,14 @@ def build_exercises(sheet: gspread.Spreadsheet) -> int:
         sets = logged.get(name, [])
         garmin = garmin_catalog.find(name)
         mine = typed.get(name, {})
+        if garmin:
+            watch_name = garmin["name"]
+        else:
+            watch_name = mine.get("watch_name", "").strip() or garmin_catalog.WATCH_NAMES.get(name, "")
         last = max(sets, key=lambda s: (s["date"], int(s["set"] or 0))) if sets else {}
         timed = bool(last) and not last["reps"]
         rows.append([
-            name, "Garmin" if garmin else "custom", len(sets),
+            name, "Garmin" if garmin else "custom", watch_name, len(sets),
             last.get("date", ""), last.get("reps", ""), last["duration_s"] if timed else "",
             last.get("weight_lb", ""),
             garmin["primary"] if garmin else mine.get("muscles", ""), mine.get("notes", ""),
