@@ -6,6 +6,10 @@
 - **omramin now uses StatFit's Garmin session**: its login failed again on 2027-01-01, two days
   after a manual re-login. omramin never saves a refreshed Garmin session, so no login could last.
   Each run now copies StatFit's self-renewing session into omramin's token store first.
+- **Exercises and Garmin Exercises tabs**: names to use when writing Workouts, with muscles worked.
+  Garmin's list from Rick adds 26 exercises the garminconnect library lacks.
+- **Sheets quota**: a run makes about 50 of the 60 reads allowed per minute, so quota errors (429)
+  now wait and retry instead of failing the run.
 
 ## Session 2026-12-30 (strength workouts, replacing LiftTrack)
 

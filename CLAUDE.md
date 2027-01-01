@@ -89,6 +89,7 @@ statfit/
   cloud_state.py             — download_state()/upload_state(): mirrors state/ to/from GCS,
                                used only by cloud_run_entrypoint.py
   definitions.py               — builds the "Definitions" tab (see Definitions Tab section below)
+  exercise_list.py             — builds the "Exercises" and "Garmin Exercises" name lists
   workouts.py                  — sends the "Workouts" tab to Garmin Connect (see Workouts and Sets Tabs below)
   splits.py                   — builds "Splits" tab rows (per-mile splits, computed in
                                fit_decoder._mile_splits) and fills treadmill elevation from the
@@ -246,6 +247,11 @@ Connect, and completed sets come back in **Sets**.
   `<name> Notes: <text>` (LiftTrack's format); `fit_decoder.step_exercise()` parses it back.
 - `weightValue` is in pounds when tagged with the pound unit (verified against the generated FIT).
 - Calendar cleanup looks about a month ahead (plus any month with an upcoming row).
+- **Exercises** / **Garmin Exercises** (`exercise_list.py`, rebuilt with Daily): the names to use in
+  Workouts (from Sets, plus hand-added rows; `notes` is kept), and Garmin's catalog. Added because
+  Claude was substituting similar Garmin names, which splits an exercise's history. The catalog
+  (`garmin_catalog.py`) merges garminconnect's list with `garmin_exercises.json` (Garmin's list with
+  muscles, supplied by Rick); `workouts.py` matches names against the same catalog.
 - Sets (`fit_decoder._strength_sets()`, keyed on `set_key`): one row per completed set of
   `strength_training` activities, with the planned values from the workout embedded in the FIT.
 

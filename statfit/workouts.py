@@ -12,9 +12,8 @@ import re
 from typing import Any, Optional
 
 import gspread
-from garminconnect import exercises
 
-from statfit import config, sheets_writer
+from statfit import config, garmin_catalog, sheets_writer
 
 TAB = "Workouts"
 HEADERS = ["date", "workout", "order", "exercise", "sets", "reps", "seconds",
@@ -26,13 +25,6 @@ MAX_NOTES = 200
 SPORT = {"sportTypeId": 5, "sportTypeKey": "strength_training", "displayOrder": 3}
 POUND = {"unitId": 9, "unitKey": "pound", "factor": 453.59237}
 NO_TARGET = {"workoutTargetTypeId": 1, "workoutTargetTypeKey": "no.target", "displayOrder": 1}
-
-
-def _norm(name: str) -> str:
-    return re.sub(r"[^a-z0-9]", "", name.lower())
-
-
-_CATALOG = {_norm(e["name"]): e for e in exercises.EXERCISES}
 
 
 def _number(value: str, label: str, low: float, high: float, whole: bool = True) -> Optional[float]:
@@ -60,7 +52,7 @@ def parse_row(row: dict[str, str]) -> dict[str, Any]:
     notes = row["notes"].strip()
     if len(notes) > MAX_NOTES:
         raise ValueError(f"notes are {len(notes)} characters; the limit is {MAX_NOTES}")
-    match = _CATALOG.get(_norm(name))
+    match = garmin_catalog.find(name)
     return {
         "exercise": name,
         "category": match["category"] if match else None,

@@ -1,13 +1,33 @@
+import time
 from pathlib import Path
 from typing import Any
 
 import google.auth
 import gspread
 from google.oauth2.service_account import Credentials
+from gspread.http_client import HTTPClient
 
 from statfit import config
 
 SCOPES = ["https://www.googleapis.com/auth/spreadsheets"]
+
+
+class QuotaRetryClient(HTTPClient):
+    """Waits and retries when Google's per-minute quota (60 reads) is hit; a
+    full run gets close to it. Only on 429, where the request was refused:
+    gspread's own BackOffHTTPClient also retries server errors, which could
+    append the same rows twice."""
+
+    def request(self, *args: Any, **kwargs: Any) -> Any:
+        for wait in (10, 20, 40):
+            try:
+                return super().request(*args, **kwargs)
+            except gspread.exceptions.APIError as exc:
+                if exc.code != 429:
+                    raise
+                print(f"Sheets quota hit; retrying in {wait}s.")
+                time.sleep(wait)
+        return super().request(*args, **kwargs)
 
 
 def connect_sheet() -> gspread.Spreadsheet:
@@ -19,7 +39,7 @@ def connect_sheet() -> gspread.Spreadsheet:
         creds = Credentials.from_service_account_file(config.GOOGLE_SERVICE_ACCOUNT_FILE, scopes=SCOPES)
     else:
         creds, _ = google.auth.default(scopes=SCOPES)
-    client = gspread.authorize(creds)
+    client = gspread.authorize(creds, http_client=QuotaRetryClient)
     return client.open_by_key(config.GOOGLE_SHEET_ID)
 
 

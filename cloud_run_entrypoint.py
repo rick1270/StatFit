@@ -5,7 +5,8 @@ import traceback
 from pathlib import Path
 
 from statfit import (
-    cloud_state, config, daily, definitions, garmin_client, sheets_writer, splits, sync,
+    cloud_state, config, daily, definitions, exercise_list, garmin_client,
+    sheets_writer, splits, sync,
 )
 
 BUCKET = os.environ["STATFIT_STATE_BUCKET"]
@@ -99,6 +100,8 @@ def main() -> None:
         print(f"Built Weekly tab: {n} rows.")
         n = splits.fill_treadmill_elevation(sheet)
         print(f"Filled treadmill elevation from Planned: {n} runs.")
+        n = exercise_list.build_exercises(sheet)
+        print(f"Exercises tab: {n} names.")
         n = definitions.build_definitions(sheet)
         print(f"Definitions tab: {n} rows.")
     except Exception:
